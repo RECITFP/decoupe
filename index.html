@@ -7,7 +7,7 @@
 <meta name="description" content="Prépare tes découpes Cricut sans compte : texte, formes, modèles et images, exportés en SVG pour Design Space ou envoyés à ton enseignant.">
 <title>Atelier de découpe</title>
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=1.1.0">
+<link rel="stylesheet" href="style.css?v=1.1.1">
 </head>
 <body>
 <header class="top">
@@ -17,7 +17,7 @@
   <button id="new" type="button">Nouveau</button>
   <button id="open" type="button" title="Ouvrir un projet enregistré (.json)">Ouvrir</button>
   <button id="save" type="button" title="Enregistrer le projet sur cet appareil (.json)">Enregistrer</button>
-  <button id="inbox-badge" type="button" class="inbox-badge" hidden></button>
+  <button id="inbox-badge" type="button" title="Enseignant : ouvrir la salle pour recevoir les fichiers des élèves">Salle enseignant</button>
   <button id="send-open" type="button" title="Envoyer ton fichier à ton enseignant avec le code de la salle">Envoyer</button>
   <button id="export" type="button" class="primary">Exporter pour Cricut</button>
   <button id="guide-open" type="button">Guide</button>
@@ -99,7 +99,7 @@
  <p>Design Space exige un compte Cricut. Ici, les élèves créent leurs fichiers <b>sans compte et sans transmettre de renseignements personnels</b> : tout reste dans le navigateur de l’appareil. Seul le poste de découpe utilise Design Space, avec <b>un compte de l’établissement</b> (adresse de l’école, aucun renseignement d’élève).</p>
  <p>Faites valider ce fonctionnement par la personne responsable de la protection des renseignements personnels de votre organisation (Loi 25).</p>
  <h3>En classe</h3>
- <ol><li>Au poste de découpe, touchez <b>Envoyer</b> → <b>Recevoir les fichiers de la classe</b>. Un code de 5 chiffres s’affiche : écrivez-le au tableau.</li>
+ <ol><li>Au poste de découpe, touchez <b>Salle enseignant</b> (en haut). Un code de 5 chiffres s’affiche : écrivez-le au tableau.</li>
  <li>L’élève crée son projet, touche <b>Envoyer</b>, tape le code et son numéro ou ses initiales (jamais son nom complet). Le fichier arrive dans votre liste.</li>
  <li><b>Ajouter au tapis</b> place les fichiers reçus à leur taille réelle : regroupez-les sur un même tapis pour économiser le matériau, puis exportez un seul fichier. <b>Tout télécharger</b> garde une copie de chacun.</li>
  <li>Sans réseau, l’élève peut toujours <b>Exporter pour Cricut</b> et vous remettre le fichier .svg (clé USB, dossier partagé, Teams) ; importez-le avec le bouton <b>Image</b>.</li></ol>
@@ -118,7 +118,7 @@
  <form method="dialog"><button>Fermer</button></form>
 </dialog>
 <dialog id="about"><h2>À propos</h2>
- <p><b>Atelier de découpe</b> · version 1.1.0 · RÉCIT FP</p>
+ <p><b>Atelier de découpe</b> · version 1.1.1 · RÉCIT FP</p>
  <p>Outil pédagogique libre pour préparer des fichiers de découpe sans compte. Aucune donnée n’est recueillie ; aucune publicité. Le bouton Envoyer transmet le fichier à l’enseignant par un relais qui ne conserve rien.</p>
  <p>Polices sous licence SIL Open Font License ou Apache 2.0 (voir <a href="fonts/LISEZMOI.txt" target="_blank">la liste des polices</a>). Conversion du texte : <a href="vendor/opentype-LICENSE.txt" target="_blank">opentype.js</a> (MIT). Soudage : <a href="vendor/polygon-clipping-LICENSE.txt" target="_blank">polygon-clipping</a> (MIT).</p>
  <p>Cricut et Design Space sont des marques de Cricut, Inc. Cet outil n’est ni affilié à Cricut ni approuvé par Cricut ; il ne commande pas la machine.</p>
@@ -151,7 +151,7 @@
 
 <script src="vendor/opentype.min.js"></script>
 <script src="vendor/polygon-clipping.min.js"></script>
-<script src="geo.js?v=1.1.0"></script>
-<script src="app.js?v=1.1.0"></script>
+<script src="geo.js?v=1.1.1"></script>
+<script src="app.js?v=1.1.1"></script>
 </body>
 </html>

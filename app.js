@@ -663,8 +663,9 @@ async function addReceived(f) {
 function saveReceived(f) { if(!f.svg) return; download(fileLabel(f), cleanFile(f), 'image/svg+xml'); f.saved = true; renderInbox(); }
 function renderInbox() {
  const files = [...inbox.files.values()], ready = files.filter(f => f.svg);
- $('inbox-badge').hidden = !inbox.active;
- $('inbox-badge').textContent = `Salle ${inbox.code || ''} · ${ready.length}`; $('inbox-badge').title = `${ready.length} fichier(s) reçu(s) : ouvrir la liste`;
+ $('inbox-badge').classList.toggle('inbox-badge', inbox.active);
+ $('inbox-badge').textContent = inbox.active ? `Salle ${inbox.code} · ${ready.length}` : 'Salle enseignant';
+ $('inbox-badge').title = inbox.active ? `${ready.length} fichier(s) reçu(s) : ouvrir la liste` : 'Enseignant : ouvrir la salle pour recevoir les fichiers des élèves';
  if(!inbox.active) return;
  $('inbox-code').textContent = inbox.code;
  $('inbox-state').textContent = inbox.online ? (files.length ? `${ready.length} fichier${ready.length > 1 ? 's' : ''} reçu${ready.length > 1 ? 's' : ''}. Les élèves peuvent continuer d’envoyer.` : 'Salle ouverte : les élèves touchent Envoyer et tapent ce code.') : 'Connexion au relais…';
@@ -684,12 +685,13 @@ function renderInbox() {
   row.append(pic, info, put, save); list.append(row);
  }
 }
-$('inbox-open').onclick = () => {
- $('send').close();
+function openRoom() {
+ if($('send').open) $('send').close();
  if(!inbox.active) { inbox.active = true; inbox.code = String(10000 + Math.floor(Math.random() * 90000)); connectInbox(); }
  renderInbox(); $('inbox').showModal();
-};
-$('inbox-badge').onclick = () => { renderInbox(); $('inbox').showModal(); };
+}
+$('inbox-open').onclick = openRoom;
+$('inbox-badge').onclick = openRoom;
 $('inbox-close').onclick = () => $('inbox').close();
 $('inbox-add-all').onclick = async () => { for(const f of inbox.files.values()) if(f.svg && !f.added) await addReceived(f); $('inbox').close(); status('Fichiers ajoutés au tapis à leur taille réelle : place-les pour économiser le matériau.'); };
 $('inbox-save-all').onclick = async () => { for(const f of inbox.files.values()) if(f.svg) { saveReceived(f); await new Promise(r => setTimeout(r, 400)); } };
