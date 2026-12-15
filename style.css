@@ -18,8 +18,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .tools button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;font-size:.85rem}
 .tools button span{font-size:1.5rem;line-height:1;font-weight:800;color:var(--accent)}
 .tools hr{width:100%;border:0;border-top:1px solid var(--line)}
-.shape-menu{position:absolute;left:100%;top:60px;margin-left:8px;z-index:10;display:grid;grid-template-columns:repeat(6,56px);gap:6px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0002}
-.shape-menu button{min-height:0;width:56px;height:56px;padding:6px;color:var(--accent)}
+.shape-menu{position:absolute;left:100%;top:60px;margin-left:8px;z-index:10;display:grid;grid-template-columns:repeat(8,52px);max-height:min(70vh,560px);overflow:auto;gap:6px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0002}
+.shape-menu button{min-height:0;width:52px;height:52px;padding:6px;color:var(--accent)}
 .stage{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
 .stage-bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .stage-bar label{display:flex;gap:8px;align-items:center;font-weight:650}
@@ -68,7 +68,8 @@ dialog h3{margin:18px 0 6px;color:var(--accent2)}dialog::backdrop{background:#00
 @media (max-width:620px){.layout{grid-template-columns:1fr}.tools{flex-direction:row;flex-wrap:wrap}.tools hr{display:none}.shape-menu{left:0;top:100%;margin:8px 0 0}}
 .inbox-badge{background:#ffd166;border-color:#e0b040}
 .wide-dialog{max-width:900px;width:92vw}
-.template-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:12px 0 18px}
+.template-list{margin:6px 0 18px;max-height:64vh;overflow:auto;padding-right:4px}.template-list h3{margin:14px 0 8px}
+.template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
 .template-list button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;text-align:center;font-weight:650}
 .template-list svg{width:100%;height:120px;background:#eef3f4;border-radius:10px}
 .template-list small{font-weight:400;color:var(--muted);font-size:.8rem}
