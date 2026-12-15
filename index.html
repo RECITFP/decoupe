@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-<meta name="description" content="Prépare tes découpes Cricut sans compte : texte, formes et images, exportés en SVG pour Design Space. Rien n’est envoyé sur Internet.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' wss://simfp-relais.recitfp1.workers.dev; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="description" content="Prépare tes découpes Cricut sans compte : texte, formes, modèles et images, exportés en SVG pour Design Space ou envoyés à ton enseignant.">
 <title>Atelier de découpe</title>
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=1.0.0">
+<link rel="stylesheet" href="style.css?v=1.1.0">
 </head>
 <body>
 <header class="top">
@@ -17,19 +17,22 @@
   <button id="new" type="button">Nouveau</button>
   <button id="open" type="button" title="Ouvrir un projet enregistré (.json)">Ouvrir</button>
   <button id="save" type="button" title="Enregistrer le projet sur cet appareil (.json)">Enregistrer</button>
+  <button id="inbox-badge" type="button" class="inbox-badge" hidden></button>
+  <button id="send-open" type="button" title="Envoyer ton fichier à ton enseignant avec le code de la salle">Envoyer</button>
   <button id="export" type="button" class="primary">Exporter pour Cricut</button>
   <button id="guide-open" type="button">Guide</button>
   <button id="about-open" type="button" aria-label="À propos">?</button>
  </div>
  <input id="open-file" type="file" accept=".json,application/json" hidden>
 </header>
-<p class="privacy">Aucun compte. Rien n’est envoyé sur Internet : ton projet reste dans ce navigateur. N’écris pas ton nom complet dans le projet.</p>
+<p class="privacy">Aucun compte. Ton projet reste dans ce navigateur ; seul le bouton <b>Envoyer</b> transmet ton fichier, directement à ton enseignant, sans le conserver. N’écris pas ton nom complet dans le projet.</p>
 
 <main class="layout">
  <nav class="tools" aria-label="Ajouter">
   <button id="add-text" type="button"><span aria-hidden="true">T</span>Texte</button>
   <button id="add-shape" type="button" aria-expanded="false"><span aria-hidden="true">◆</span>Forme</button>
   <button id="add-image" type="button"><span aria-hidden="true">▣</span>Image</button>
+  <button id="templates-open" type="button"><span aria-hidden="true">❖</span>Modèles</button>
   <input id="image-file" type="file" accept=".svg,image/svg+xml,image/png,image/jpeg,image/webp" multiple hidden>
   <hr>
   <button id="undo" type="button" title="Annuler (Ctrl+Z)"><span aria-hidden="true">↶</span>Annuler</button>
@@ -48,7 +51,7 @@
  </section>
 
  <aside class="panel" aria-label="Réglages de l’objet choisi">
-  <div id="panel-empty"><h2>Pour commencer</h2><ol><li>Ajoute un <b>texte</b>, une <b>forme</b> ou une <b>image</b>.</li><li>Glisse l’objet sur le tapis. Les poignées changent sa taille ; le rond du haut le fait tourner.</li><li>Choisis une couleur par matériau : chaque couleur sera un tapis dans Design Space.</li><li>Touche <b>Exporter pour Cricut</b> et remets le fichier à ton enseignant ou ton enseignante.</li></ol></div>
+  <div id="panel-empty"><h2>Pour commencer</h2><ol><li>Ajoute un <b>texte</b>, une <b>forme</b> ou une <b>image</b>.</li><li>Glisse l’objet sur le tapis. Les poignées changent sa taille ; le rond du haut le fait tourner.</li><li>Choisis une couleur par matériau : chaque couleur sera un tapis dans Design Space.</li><li>Touche <b>Envoyer</b> avec le code de ton enseignant, ou <b>Exporter pour Cricut</b> pour garder le fichier.</li></ol><p class="hint">Pas d’idée ? Essaie un <b>modèle</b>.</p></div>
   <div id="panel-object" hidden>
    <h2 id="object-title">Objet</h2>
    <div id="text-fields" class="fields">
@@ -56,6 +59,7 @@
     <label class="wide">Police <select id="f-font"></select></label>
     <label>Espacement <input id="f-spacing" type="number" step="0.02" min="-0.2" max="1"></label>
     <label>Interligne <input id="f-line" type="number" step="0.05" min="0.6" max="3"></label>
+    <label class="check wide"><input id="f-weld" type="checkbox"> Lettres soudées (une seule pièce)</label>
     <div class="wide seg" role="group" aria-label="Alignement"><button type="button" data-align="left">Gauche</button><button type="button" data-align="center">Centre</button><button type="button" data-align="right">Droite</button></div>
     <p class="hint wide" id="font-hint"></p>
    </div>
@@ -77,6 +81,8 @@
    </div>
    <div class="wide"><span class="label">Couleur</span><div id="swatches" class="swatches"></div></div>
    <div class="actions">
+    <button id="weld" type="button" title="Unir cet objet avec ceux de la même couleur qui le touchent : une seule pièce à découper">Souder</button>
+    <button id="hollow" type="button" title="Retirer de cet objet la forme des objets posés par-dessus">Évider</button>
     <button id="mirror" type="button" title="Miroir, pour le vinyle thermocollant">⇋ Miroir</button>
     <button id="duplicate" type="button">Dupliquer</button>
     <button id="forward" type="button" title="Mettre devant">Devant</button>
@@ -93,31 +99,59 @@
  <p>Design Space exige un compte Cricut. Ici, les élèves créent leurs fichiers <b>sans compte et sans transmettre de renseignements personnels</b> : tout reste dans le navigateur de l’appareil. Seul le poste de découpe utilise Design Space, avec <b>un compte de l’établissement</b> (adresse de l’école, aucun renseignement d’élève).</p>
  <p>Faites valider ce fonctionnement par la personne responsable de la protection des renseignements personnels de votre organisation (Loi 25).</p>
  <h3>En classe</h3>
- <ol><li>L’élève crée son projet ici, puis touche <b>Exporter pour Cricut</b>. Un fichier .svg est téléchargé, nommé d’après le projet (sans nom d’élève).</li>
- <li>L’élève vous remet le fichier : clé USB, dossier partagé de la classe, Teams ou courriel de l’école.</li>
- <li>Pour économiser le matériau, ouvrez l’atelier au poste de découpe et importez plusieurs fichiers d’élèves (bouton <b>Image</b>, choix multiple) : placez-les sur un même tapis, puis exportez un seul fichier.</li></ol>
+ <ol><li>Au poste de découpe, touchez <b>Envoyer</b> → <b>Recevoir les fichiers de la classe</b>. Un code de 5 chiffres s’affiche : écrivez-le au tableau.</li>
+ <li>L’élève crée son projet, touche <b>Envoyer</b>, tape le code et son numéro ou ses initiales (jamais son nom complet). Le fichier arrive dans votre liste.</li>
+ <li><b>Ajouter au tapis</b> place les fichiers reçus à leur taille réelle : regroupez-les sur un même tapis pour économiser le matériau, puis exportez un seul fichier. <b>Tout télécharger</b> garde une copie de chacun.</li>
+ <li>Sans réseau, l’élève peut toujours <b>Exporter pour Cricut</b> et vous remettre le fichier .svg (clé USB, dossier partagé, Teams) ; importez-le avec le bouton <b>Image</b>.</li></ol>
+ <p>L’envoi passe par un relais du RÉCIT FP qui ne fait que transmettre : aucun fichier n’est conservé, aucun compte n’est créé. La salle se ferme quand vous fermez la page.</p>
  <h3>Dans Design Space (poste de découpe)</h3>
  <ol><li><b>Nouveau projet</b> → <b>Téléverser</b> → <b>Téléverser une image</b> → choisir le fichier .svg → <b>Téléverser</b>.</li>
  <li>Sélectionner l’image → <b>Ajouter au projet</b>. La taille est conservée.</li>
- <li>Chaque couleur devient un tapis. Pour les lettres attachées (police cursive), sélectionner le texte et choisir <b>Souder</b>.</li>
+ <li>Chaque couleur devient un tapis. Les textes en police attachée et les objets soudés dans l’atelier arrivent déjà en une seule pièce.</li>
  <li><b>Créer</b> → choisir le matériau → <b>Miroir</b> seulement pour le vinyle thermocollant (ou utilisez le bouton Miroir de l’atelier).</li></ol>
  <h3>Bon à savoir</h3>
  <ul><li>Les textes sont convertis en tracés : la police n’a pas besoin d’être installée dans Design Space.</li>
+ <li><b>Souder</b> unit un objet avec ceux de la même couleur qui le touchent (sinon la machine coupe chaque morceau séparément). <b>Évider</b> retire d’un objet la forme des objets posés par-dessus (ex. : prénom découpé dans un cœur).</li>
  <li>Images photo : le tracé garde les parties foncées. Réglez le seuil jusqu’à obtenir des formes nettes ; évitez les détails plus petits que 3 mm.</li>
  <li>La zone pointillée du tapis montre où la machine peut couper.</li>
  <li>Les projets enregistrés (.json) se rouvrent ici pour être modifiés.</li></ul>
  <form method="dialog"><button>Fermer</button></form>
 </dialog>
 <dialog id="about"><h2>À propos</h2>
- <p><b>Atelier de découpe</b> · version 1.0.0 · RÉCIT FP</p>
- <p>Outil pédagogique libre pour préparer des fichiers de découpe sans compte. Aucune donnée n’est recueillie ni envoyée ; aucune publicité.</p>
- <p>Polices sous licence SIL Open Font License ou Apache 2.0 (voir <a href="fonts/LISEZMOI.txt" target="_blank">la liste des polices</a>). Conversion du texte : <a href="vendor/opentype-LICENSE.txt" target="_blank">opentype.js</a> (MIT).</p>
+ <p><b>Atelier de découpe</b> · version 1.1.0 · RÉCIT FP</p>
+ <p>Outil pédagogique libre pour préparer des fichiers de découpe sans compte. Aucune donnée n’est recueillie ; aucune publicité. Le bouton Envoyer transmet le fichier à l’enseignant par un relais qui ne conserve rien.</p>
+ <p>Polices sous licence SIL Open Font License ou Apache 2.0 (voir <a href="fonts/LISEZMOI.txt" target="_blank">la liste des polices</a>). Conversion du texte : <a href="vendor/opentype-LICENSE.txt" target="_blank">opentype.js</a> (MIT). Soudage : <a href="vendor/polygon-clipping-LICENSE.txt" target="_blank">polygon-clipping</a> (MIT).</p>
  <p>Cricut et Design Space sont des marques de Cricut, Inc. Cet outil n’est ni affilié à Cricut ni approuvé par Cricut ; il ne commande pas la machine.</p>
  <form method="dialog"><button>Fermer</button></form>
 </dialog>
 
+<dialog id="templates" class="wide-dialog"><h2>Modèles</h2>
+ <p class="muted">Touche un modèle : il remplace le projet affiché. Change ensuite le texte, les couleurs et la taille.</p>
+ <div id="template-list" class="template-list"></div>
+ <form method="dialog"><button>Fermer</button></form>
+</dialog>
+<dialog id="send"><h2>Envoyer à mon enseignant</h2>
+ <p>Ton enseignant ou ton enseignante affiche un code de 5 chiffres.</p>
+ <div class="fields">
+  <label>Code de la salle <input id="send-code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="12345"></label>
+  <label>Ton numéro ou tes initiales <input id="send-who" maxlength="12" autocomplete="off" placeholder="Ex. : 14 ou J.T."></label>
+ </div>
+ <p class="hint">N’écris jamais ton nom complet. Le fichier va directement à l’enseignant ; il n’est conservé nulle part.</p>
+ <p id="send-status" class="send-status" aria-live="polite"></p>
+ <div class="actions"><button id="send-go" type="button" class="primary">Envoyer mon fichier</button><button id="send-close" type="button">Fermer</button></div>
+ <p class="teacher-line">Enseignant ou enseignante ? <button id="inbox-open" type="button">Recevoir les fichiers de la classe</button></p>
+</dialog>
+<dialog id="inbox" class="wide-dialog"><h2>Fichiers reçus</h2>
+ <p>Code de la salle à écrire au tableau :</p>
+ <p id="inbox-code" class="room-code">·····</p>
+ <p id="inbox-state" class="muted" aria-live="polite"></p>
+ <div id="inbox-list" class="inbox-list"></div>
+ <div class="actions"><button id="inbox-add-all" type="button" class="primary">Tout ajouter au tapis</button><button id="inbox-save-all" type="button">Tout télécharger</button><button id="inbox-stop" type="button" class="danger">Fermer la salle</button><button id="inbox-close" type="button">Masquer</button></div>
+</dialog>
+
 <script src="vendor/opentype.min.js"></script>
-<script src="geo.js?v=1.0.0"></script>
-<script src="app.js?v=1.0.0"></script>
+<script src="vendor/polygon-clipping.min.js"></script>
+<script src="geo.js?v=1.1.0"></script>
+<script src="app.js?v=1.1.0"></script>
 </body>
 </html>

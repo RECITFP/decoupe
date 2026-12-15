@@ -16,3 +16,22 @@ test('shapes, mats and safe file names',()=>{
  for(const m of Object.values(G.MATS))assert.ok(m.zone.x+m.zone.w<=m.w&&m.zone.y+m.zone.h<=m.h);
  assert.equal(G.fileName('Équipe Zoé / groupe 3'),'Equipe-Zoe-groupe-3.svg');assert.equal(G.fileName('<<>>'),'decoupe.svg');
 });
+globalThis.polygonClipping=require('../vendor/polygon-clipping.min.js');
+test('flatten reads lines, curves, arcs and packed arc flags',()=>{
+ assert.equal(G.flatten('M0 0H10V10H0Z').length,1);
+ const c=G.flatten('M0 0a5 5 0 1010 0a5 5 0 1 0-10 0z',0.02)[0];assert.ok(Math.abs(Math.abs(G.area(c))-Math.PI*25)<1.5);
+ assert.equal(G.flatten('M0 0C10 0 10 10 0 10Q-5 5 0 0ZM20 0L30 0L25 5Z').length,2);
+ assert.throws(()=>G.flatten('M0 0 L x'));
+});
+test('weld: overlaps merge, holes stay, islands in holes stay (nonzero)',()=>{
+ const two=G.nonzero(G.flatten('M0 0H10V10H0ZM5 5H15V15H5Z'));assert.equal(two.length,1);assert.equal(two[0].length,1);
+ const ring=G.nonzero(G.flatten('M0 0H10V10H0ZM2 2V8H8V2Z'));assert.equal(ring.length,1);assert.equal(ring[0].length,2);
+ assert.equal(G.nonzero(G.flatten('M0 0H30V30H0ZM5 5V25H25V5ZM10 10H20V20H10Z')).length,2);
+ assert.equal(G.evenodd(G.flatten('M0 0H30V30H0ZM5 5H25V25H5ZM10 10H20V20H10Z')).length,2);
+ const cut=G.difference(G.nonzero(G.flatten('M0 0H10V10H0Z')),G.nonzero(G.flatten('M3 3H7V7H3Z')));assert.equal(cut[0].length,2);
+ assert.deepEqual(G.regionBox(two),[0,0,15,15]);
+ assert.match(G.regionPath(two,0,0,100),/^M0 0L1000 0/);
+});
+test('every ready-made shape welds into pieces',()=>{
+ for(const [id,s] of Object.entries(G.SHAPES)){const r=G.flatten(s.d);const g=s.evenodd?G.evenodd(r):G.nonzero(r);assert.ok(g.length>=1,id);}
+});
