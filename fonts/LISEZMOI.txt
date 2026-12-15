@@ -1,0 +1,10 @@
+Polices incluses (fichiers d'origine du dépôt google/fonts, non modifiés)
+
+SIL Open Font License 1.1 (voir OFL-<nom>.txt) :
+- Archivo Black, Varela Round, Bebas Neue, Bangers, Sniglet ExtraBold, Passion One Bold,
+  Lobster, Pacifico, Kalam Bold, Stardos Stencil Bold, Allerta Stencil
+
+Apache License 2.0 (voir LICENSE-chewy.txt) :
+- Chewy
+
+Les polices servent seulement à convertir le texte en tracés dans le navigateur.

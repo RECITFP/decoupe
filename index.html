@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="description" content="Prépare tes découpes Cricut sans compte : texte, formes et images, exportés en SVG pour Design Space. Rien n’est envoyé sur Internet.">
+<title>Atelier de découpe</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+</head>
+<body>
+<header class="top">
+ <div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="6" fill="#16707a"/><path d="M9 23l14-14M9 9l5 5M18 18l5 5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="9" cy="23" r="3" fill="#ffd166"/></svg><span>Atelier de découpe</span></div>
+ <label class="project">Projet <input id="project-name" maxlength="60" placeholder="Ex. : porte-clés, groupe 3" autocomplete="off"></label>
+ <div class="top-actions">
+  <button id="new" type="button">Nouveau</button>
+  <button id="open" type="button" title="Ouvrir un projet enregistré (.json)">Ouvrir</button>
+  <button id="save" type="button" title="Enregistrer le projet sur cet appareil (.json)">Enregistrer</button>
+  <button id="export" type="button" class="primary">Exporter pour Cricut</button>
+  <button id="guide-open" type="button">Guide</button>
+  <button id="about-open" type="button" aria-label="À propos">?</button>
+ </div>
+ <input id="open-file" type="file" accept=".json,application/json" hidden>
+</header>
+<p class="privacy">Aucun compte. Rien n’est envoyé sur Internet : ton projet reste dans ce navigateur. N’écris pas ton nom complet dans le projet.</p>
+
+<main class="layout">
+ <nav class="tools" aria-label="Ajouter">
+  <button id="add-text" type="button"><span aria-hidden="true">T</span>Texte</button>
+  <button id="add-shape" type="button" aria-expanded="false"><span aria-hidden="true">◆</span>Forme</button>
+  <button id="add-image" type="button"><span aria-hidden="true">▣</span>Image</button>
+  <input id="image-file" type="file" accept=".svg,image/svg+xml,image/png,image/jpeg,image/webp" multiple hidden>
+  <hr>
+  <button id="undo" type="button" title="Annuler (Ctrl+Z)"><span aria-hidden="true">↶</span>Annuler</button>
+  <button id="redo" type="button" title="Rétablir (Ctrl+Y)"><span aria-hidden="true">↷</span>Rétablir</button>
+  <div id="shape-menu" class="shape-menu" hidden></div>
+ </nav>
+
+ <section class="stage">
+  <div class="stage-bar">
+   <label>Tapis <select id="mat"></select></label>
+   <label>Unités <select id="units"><option value="cm">cm</option><option value="in">po</option></select></label>
+   <span id="mat-info" class="muted"></span>
+  </div>
+  <div id="board" class="board"><svg id="canvas" xmlns="http://www.w3.org/2000/svg" aria-label="Tapis de coupe. Touche un objet pour le choisir, puis glisse-le."></svg></div>
+  <div id="colors" class="colors" aria-live="polite"></div>
+ </section>
+
+ <aside class="panel" aria-label="Réglages de l’objet choisi">
+  <div id="panel-empty"><h2>Pour commencer</h2><ol><li>Ajoute un <b>texte</b>, une <b>forme</b> ou une <b>image</b>.</li><li>Glisse l’objet sur le tapis. Les poignées changent sa taille ; le rond du haut le fait tourner.</li><li>Choisis une couleur par matériau : chaque couleur sera un tapis dans Design Space.</li><li>Touche <b>Exporter pour Cricut</b> et remets le fichier à ton enseignant ou ton enseignante.</li></ol></div>
+  <div id="panel-object" hidden>
+   <h2 id="object-title">Objet</h2>
+   <div id="text-fields" class="fields">
+    <label class="wide">Texte <textarea id="f-text" rows="2" maxlength="300"></textarea></label>
+    <label class="wide">Police <select id="f-font"></select></label>
+    <label>Espacement <input id="f-spacing" type="number" step="0.02" min="-0.2" max="1"></label>
+    <label>Interligne <input id="f-line" type="number" step="0.05" min="0.6" max="3"></label>
+    <div class="wide seg" role="group" aria-label="Alignement"><button type="button" data-align="left">Gauche</button><button type="button" data-align="center">Centre</button><button type="button" data-align="right">Droite</button></div>
+    <p class="hint wide" id="font-hint"></p>
+   </div>
+   <div id="trace-fields" class="fields">
+    <label class="wide">Seuil (clair ↔ foncé) <input id="f-threshold" type="range" min="10" max="245"></label>
+    <label class="wide">Détails <input id="f-detail" type="range" min="0" max="30"></label>
+    <label class="check wide"><input id="f-invert" type="checkbox"> Inverser (garder les parties claires)</label>
+   </div>
+   <div id="svg-fields" class="fields">
+    <label class="check wide"><input id="f-keep" type="checkbox"> Garder les couleurs d’origine</label>
+   </div>
+   <div class="fields">
+    <label>X <input id="f-x" type="number" step="0.1"></label>
+    <label>Y <input id="f-y" type="number" step="0.1"></label>
+    <label>Largeur <input id="f-w" type="number" step="0.1" min="0.1"></label>
+    <label>Hauteur <input id="f-h" type="number" step="0.1" min="0.1"></label>
+    <label class="check wide"><input id="f-ratio" type="checkbox" checked> Garder les proportions</label>
+    <label>Rotation (°) <input id="f-rot" type="number" step="1"></label>
+   </div>
+   <div class="wide"><span class="label">Couleur</span><div id="swatches" class="swatches"></div></div>
+   <div class="actions">
+    <button id="mirror" type="button" title="Miroir, pour le vinyle thermocollant">⇋ Miroir</button>
+    <button id="duplicate" type="button">Dupliquer</button>
+    <button id="forward" type="button" title="Mettre devant">Devant</button>
+    <button id="backward" type="button" title="Mettre derrière">Derrière</button>
+    <button id="delete" type="button" class="danger">Supprimer</button>
+   </div>
+  </div>
+ </aside>
+</main>
+<p id="status" class="status" role="status"></p>
+
+<dialog id="guide"><h2>Guide de l’enseignant</h2>
+ <h3>Pourquoi cet atelier</h3>
+ <p>Design Space exige un compte Cricut. Ici, les élèves créent leurs fichiers <b>sans compte et sans transmettre de renseignements personnels</b> : tout reste dans le navigateur de l’appareil. Seul le poste de découpe utilise Design Space, avec <b>un compte de l’établissement</b> (adresse de l’école, aucun renseignement d’élève).</p>
+ <p>Faites valider ce fonctionnement par la personne responsable de la protection des renseignements personnels de votre organisation (Loi 25).</p>
+ <h3>En classe</h3>
+ <ol><li>L’élève crée son projet ici, puis touche <b>Exporter pour Cricut</b>. Un fichier .svg est téléchargé, nommé d’après le projet (sans nom d’élève).</li>
+ <li>L’élève vous remet le fichier : clé USB, dossier partagé de la classe, Teams ou courriel de l’école.</li>
+ <li>Pour économiser le matériau, ouvrez l’atelier au poste de découpe et importez plusieurs fichiers d’élèves (bouton <b>Image</b>, choix multiple) : placez-les sur un même tapis, puis exportez un seul fichier.</li></ol>
+ <h3>Dans Design Space (poste de découpe)</h3>
+ <ol><li><b>Nouveau projet</b> → <b>Téléverser</b> → <b>Téléverser une image</b> → choisir le fichier .svg → <b>Téléverser</b>.</li>
+ <li>Sélectionner l’image → <b>Ajouter au projet</b>. La taille est conservée.</li>
+ <li>Chaque couleur devient un tapis. Pour les lettres attachées (police cursive), sélectionner le texte et choisir <b>Souder</b>.</li>
+ <li><b>Créer</b> → choisir le matériau → <b>Miroir</b> seulement pour le vinyle thermocollant (ou utilisez le bouton Miroir de l’atelier).</li></ol>
+ <h3>Bon à savoir</h3>
+ <ul><li>Les textes sont convertis en tracés : la police n’a pas besoin d’être installée dans Design Space.</li>
+ <li>Images photo : le tracé garde les parties foncées. Réglez le seuil jusqu’à obtenir des formes nettes ; évitez les détails plus petits que 3 mm.</li>
+ <li>La zone pointillée du tapis montre où la machine peut couper.</li>
+ <li>Les projets enregistrés (.json) se rouvrent ici pour être modifiés.</li></ul>
+ <form method="dialog"><button>Fermer</button></form>
+</dialog>
+<dialog id="about"><h2>À propos</h2>
+ <p><b>Atelier de découpe</b> · version 1.0.0 · RÉCIT FP</p>
+ <p>Outil pédagogique libre pour préparer des fichiers de découpe sans compte. Aucune donnée n’est recueillie ni envoyée ; aucune publicité.</p>
+ <p>Polices sous licence SIL Open Font License ou Apache 2.0 (voir <a href="fonts/LISEZMOI.txt" target="_blank">la liste des polices</a>). Conversion du texte : <a href="vendor/opentype-LICENSE.txt" target="_blank">opentype.js</a> (MIT).</p>
+ <p>Cricut et Design Space sont des marques de Cricut, Inc. Cet outil n’est ni affilié à Cricut ni approuvé par Cricut ; il ne commande pas la machine.</p>
+ <form method="dialog"><button>Fermer</button></form>
+</dialog>
+
+<script src="vendor/opentype.min.js"></script>
+<script src="geo.js?v=1.0.0"></script>
+<script src="app.js?v=1.0.0"></script>
+</body>
+</html>
