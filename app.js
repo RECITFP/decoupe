@@ -789,11 +789,20 @@ $('inbox-badge').onclick = () => openRoom();
 $('inbox-close').onclick = () => $('inbox').close();
 $('inbox-add-all').onclick = async () => { for(const f of inbox.files.values()) if(f.svg && !f.added) await addReceived(f); $('inbox').close(); status('Fichiers ajoutés au tapis à leur taille réelle : place-les pour économiser le matériau.'); };
 $('inbox-save-all').onclick = async () => { for(const f of inbox.files.values()) if(f.svg) { saveReceived(f); await new Promise(r => setTimeout(r, 400)); } };
-$('inbox-stop').onclick = () => {
+/** Closes the room after confirmation (false when the teacher changed their mind). */
+function fermerSalle(question) {
  const unused = [...inbox.files.values()].filter(f => f.svg && !f.added && !f.saved).length;
- if(!confirm(unused ? `${unused} fichier(s) ne sont ni sur le tapis ni téléchargés. Fermer la salle quand même ?` : 'Fermer la salle ? Les élèves ne pourront plus envoyer avec ce code.')) return;
+ if(!confirm(unused ? `${unused} fichier(s) ne sont ni sur le tapis ni téléchargés. ${question}` : question)) return false;
  inbox.active = false; clearTimeout(inbox.retry); const ws = inbox.ws; inbox.ws = null; try { ws && ws.close(); } catch { /* closed */ }
  inbox.files.clear(); inbox.code = null; renderInbox(); $('inbox').close();
+ return true;
+}
+$('inbox-stop').onclick = () => fermerSalle('Fermer la salle ? Les élèves ne pourront plus envoyer avec ce code.');
+// Teacher area: logging out closes the room and forgets the password kept on this computer
+$('inbox-logout').onclick = () => {
+ if(!fermerSalle('Se déconnecter ? La salle sera fermée et le mot de passe sera demandé à la prochaine ouverture.')) return;
+ oublierJeton(); inbox.jeton = '';
+ status('Espace enseignant déconnecté sur ce poste.');
 };
 
 // ------------------------------------------------------------------ start
