@@ -651,14 +651,63 @@ $('send-go').onclick = sendToTeacher;
 $('send-close').onclick = () => $('send').close();
 $('send-code').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); });
 
+// teacher password: the relay accepts the teacher role only with this token (same common password as SimFP VR).
+// Token = hex PBKDF2-SHA-256(password, "simfp-relais|" + salt of SimFP's acces-enseignant.json, 100 000 rounds),
+// as in SimFP VR/relais/jeton-relais.mjs; offered in the protocol header, never in the address.
+const ACCES = 'https://simfp.recitfp.qc.ca/acces-enseignant.json', JETON = 'decoupe.jetonProf';
+const deb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function pbkdf2(mdp, sel, tours) {
+ const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(mdp).normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+ return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2', salt:sel, iterations:tours, hash:'SHA-256'}, k, 256));
+}
+async function jetonDe(mdp, c) {
+ const pre = new TextEncoder().encode('simfp-relais|'), sel = deb64(c.sel), tout = new Uint8Array(pre.length + sel.length);
+ tout.set(pre); tout.set(sel, pre.length);
+ return [...await pbkdf2(mdp, tout, 100000)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function jetonGarde() {
+ try {
+  const s = sessionStorage.getItem(JETON); if(s) return s;
+  const l = JSON.parse(localStorage.getItem(JETON) || 'null');
+  if(l && l.jusqua > Date.now() && l.jeton) return l.jeton;
+ } catch { /* private mode */ }
+ return '';
+}
+function oublierJeton() { try { sessionStorage.removeItem(JETON); localStorage.removeItem(JETON); } catch { /* private mode */ } }
+let reglageAcces = null;
+const lireReglage = () => reglageAcces || (reglageAcces = fetch(ACCES, {cache:'no-cache'}).then(r => { if(!r.ok) throw Error(); return r.json(); }).catch(e => { reglageAcces = null; throw e; }));
+/** The teacher token, or the password asked in a small window (null when cancelled). */
+function jetonProf() {
+ const j = jetonGarde(); if(j) return Promise.resolve(j);
+ return new Promise(ok => {
+  const d = $('prof'), mdp = $('prof-mdp'), err = $('prof-err'), bouton = $('prof-ok');
+  mdp.value = ''; err.textContent = ''; err.className = 'send-status'; bouton.disabled = false;
+  const fin = v => { $('prof-form').onsubmit = null; $('prof-annuler').onclick = null; d.onclose = null; if(d.open) d.close(); ok(v); };
+  $('prof-annuler').onclick = () => fin(null);
+  d.onclose = () => fin(null);
+  $('prof-form').onsubmit = async e => {
+   e.preventDefault(); err.textContent = 'Vérification…'; bouton.disabled = true;
+   try {
+    const c = await lireReglage();
+    const empreinte = btoa(String.fromCharCode(...await pbkdf2(mdp.value, deb64(c.sel), c.tours)));
+    if(empreinte !== c.empreinte) { err.textContent = 'Mot de passe incorrect.'; err.className = 'send-status bad'; bouton.disabled = false; mdp.select(); return; }
+    const jt = await jetonDe(mdp.value, c);
+    try { if($('prof-retenir').checked) localStorage.setItem(JETON, JSON.stringify({jeton:jt, jusqua:Date.now() + 30 * 864e5})); else sessionStorage.setItem(JETON, jt); } catch { /* private mode: asked again next time */ }
+    fin(jt);
+   } catch { err.textContent = 'Vérification impossible : vérifiez la connexion Internet.'; err.className = 'send-status bad'; bouton.disabled = false; }
+  };
+  d.showModal(); mdp.focus();
+ });
+}
+
 // teacher side
-const inbox = {ws:null, code:null, files:new Map(), active:false, online:false, retry:null};
+const inbox = {ws:null, code:null, files:new Map(), active:false, online:false, retry:null, jeton:''};
 function connectInbox() {
  clearTimeout(inbox.retry);
- let ws; try { ws = new WebSocket(`${RELAIS}/decoupe/${inbox.code}?role=prof`); } catch { inbox.retry = setTimeout(connectInbox, 5000); return; }
+ let ws; try { ws = inbox.jeton ? new WebSocket(`${RELAIS}/decoupe/${inbox.code}?role=prof`, ['simfp-prof', inbox.jeton]) : new WebSocket(`${RELAIS}/decoupe/${inbox.code}?role=prof`); } catch { inbox.retry = setTimeout(connectInbox, 5000); return; }
  inbox.ws = ws; inbox.online = false; renderInbox();
  ws.onopen = () => { inbox.online = true; renderInbox(); };
- ws.onmessage = e => receive(e.data);
+ ws.onmessage = e => { if(/"raison":"enseignant"/.test(e.data) && /"type":"refuse"/.test(e.data)) return refusParRelais(); receive(e.data); };
  ws.onclose = () => { if(inbox.ws !== ws) return; inbox.online = false; renderInbox(); if(inbox.active) inbox.retry = setTimeout(connectInbox, 3000); };
 }
 const reply = (f, type) => { if(inbox.ws && inbox.ws.readyState === 1) inbox.ws.send(JSON.stringify({type, a:f.de, n:f.n})); };
@@ -717,13 +766,26 @@ function renderInbox() {
   row.append(pic, info, put, save); list.append(row);
  }
 }
-function openRoom() {
+function refusParRelais() {
+ oublierJeton(); inbox.jeton = '';
+ inbox.active = false; clearTimeout(inbox.retry); const ws = inbox.ws; inbox.ws = null; try { ws && ws.close(); } catch { /* closed */ }
+ const code = inbox.code; inbox.code = null; renderInbox(); if($('inbox').open) $('inbox').close();
+ status('Le relais demande le mot de passe des enseignants pour ouvrir la salle.', true);
+ openRoom(code);
+}
+async function openRoom(garderCode) {
  if($('send').open) $('send').close();
- if(!inbox.active) { inbox.active = true; inbox.code = String(10000 + Math.floor(Math.random() * 90000)); connectInbox(); }
+ if(!inbox.active) {
+  const j = await jetonProf();
+  if(j === null) return; // cancelled
+  inbox.jeton = j; inbox.active = true;
+  inbox.code = typeof garderCode === 'string' ? garderCode : String(10000 + Math.floor(Math.random() * 90000));
+  connectInbox();
+ }
  renderInbox(); $('inbox').showModal();
 }
-$('inbox-open').onclick = openRoom;
-$('inbox-badge').onclick = openRoom;
+$('inbox-open').onclick = () => openRoom();
+$('inbox-badge').onclick = () => openRoom();
 $('inbox-close').onclick = () => $('inbox').close();
 $('inbox-add-all').onclick = async () => { for(const f of inbox.files.values()) if(f.svg && !f.added) await addReceived(f); $('inbox').close(); status('Fichiers ajoutés au tapis à leur taille réelle : place-les pour économiser le matériau.'); };
 $('inbox-save-all').onclick = async () => { for(const f of inbox.files.values()) if(f.svg) { saveReceived(f); await new Promise(r => setTimeout(r, 400)); } };
@@ -742,4 +804,4 @@ try { const saved = localStorage.getItem(KEY); if(saved) state = cleanState(JSON
 syncTop(); render(); prepareAll();
 new ResizeObserver(() => render()).observe($('board'));
 addEventListener('beforeunload', e => { if([...inbox.files.values()].some(f => f.svg && !f.added && !f.saved)) { e.preventDefault(); e.returnValue = ''; } });
-window.__decoupe = {get state() { return state; }, exportSvg, sanitizeSvg, worldRegion, inbox, receive, useTemplate, TEMPLATES};
+window.__decoupe = {get state() { return state; }, exportSvg, sanitizeSvg, worldRegion, inbox, receive, useTemplate, TEMPLATES, jetonDe};

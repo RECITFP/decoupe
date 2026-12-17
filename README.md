@@ -8,7 +8,8 @@ Web app en français pour préparer des fichiers de découpe Cricut **sans compt
 
 Design Space exige un compte Cricut par utilisateur. Dans les écoles, créer des comptes pour les élèves pose problème (Loi 25). Ici, les élèves créent leurs fichiers sans compte ; seul le poste de découpe utilise Design Space, avec un compte de l’établissement.
 
-- Aucune donnée recueillie, aucun appel réseau autre que les fichiers de la page (politique de sécurité du contenu : `connect-src 'self'`).
+- Aucune donnée recueillie. Appels réseau permis (politique de sécurité du contenu) : les fichiers de la page, le relais `simfp-relais` pour « Envoyer à l’enseignant » (rien n’y est enregistré) et le fichier du mot de passe commun sur simfp.recitfp.qc.ca.
+- **Salle enseignant** : protégée par le mot de passe commun des enseignants RÉCIT FP (le même que SimFP VR, lu dans `https://simfp.recitfp.qc.ca/acces-enseignant.json`). Le relais vérifie lui-même le rôle enseignant ; les élèves envoient sans mot de passe.
 - Le projet reste dans le navigateur (localStorage) ; Enregistrer / Ouvrir utilisent un fichier .json.
 - L’outil ne commande pas la machine et ne contourne aucune protection de Cricut.
 
